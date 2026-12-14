@@ -26,6 +26,7 @@ export default defineConfig({
         'src/main.jsx',
         'src/mocks/**',
         'src/pruebas/**',
+        'src/__tests__/**',
         'src/**/*.test.{js,jsx}',
       ],
       // Si la cobertura baja de estos valores, `npm run test:coverage` falla.
