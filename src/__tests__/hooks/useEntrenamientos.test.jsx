@@ -35,7 +35,12 @@ describe("useEntrenamientos", () => {
     const { result } = renderHook(() => useEntrenamientos());
     await waitFor(() => expect(result.current.cargando).toBe(false));
 
-    await act(() => result.current.cargar("500"));
+    server.use(
+      http.get("*/api/entrenamientos", () => HttpResponse.json({}, { status: 500 }), {
+        once: true,
+      })
+    );
+    await act(() => result.current.cargar());
 
     expect(result.current.error).toBe("Error interno del servidor");
     expect(result.current.entrenamientos).toHaveLength(8);

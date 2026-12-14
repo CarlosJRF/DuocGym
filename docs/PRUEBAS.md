@@ -4,8 +4,8 @@
 
 | Tipo | Herramienta | Resultado |
 | --- | --- | --- |
-| Unitarias / integración | Vitest + React Testing Library + MSW | **74 pruebas en 14 archivos, todas pasan** |
-| Cobertura | @vitest/coverage-v8 | **Stmts 100 % · Funcs 100 % · Lines 100 %** · Branch 98,85 % |
+| Unitarias / integración | Vitest + React Testing Library + MSW | **75 pruebas en 14 archivos, todas pasan** |
+| Cobertura | @vitest/coverage-v8 | **Stmts 100 % · Funcs 100 % · Lines 100 %** · Branch 98,73 % |
 | E2E | Cypress | **5 pruebas, todas pasan** |
 | Lint | ESLint | 0 errores, 0 advertencias |
 
@@ -67,13 +67,22 @@ el navegador (`setupWorker`, `browser.js`) y Node (`setupServer`, `server.js`):
 
 | Tipo | Operación | Uso |
 | --- | --- | --- |
-| REST | `GET /api/entrenamientos[?error=404\|500]` | listado |
+| REST | `GET /api/entrenamientos` | listado |
 | REST | `GET /api/plan` · `POST /api/plan` · `PATCH /api/plan/:id` · `DELETE /api/plan/:id` | Mi plan |
-| GraphQL | `query ObtenerEntrenamiento($id, $simularError)` | detalle |
+| GraphQL | `query ObtenerEntrenamiento($id)` | detalle |
 
-Las pruebas sobrescriben respuestas puntuales con `server.use(...)`
-(errores de red con `HttpResponse.error()`, 500, respuestas GraphQL con
-`errors`), que se descartan tras cada prueba.
+Los handlers solo describen el comportamiento normal del backend. Los
+escenarios de error **no** tienen botones ni parámetros en la interfaz:
+
+- **Vitest**: `server.use(...)` agrega un handler temporal (404, 500,
+  `HttpResponse.error()` para fallas de red, respuestas GraphQL con `errors`);
+  `server.resetHandlers()` lo descarta tras cada prueba.
+- **Cypress**: cuando la app corre dentro de Cypress (`window.Cypress`),
+  `src/main.jsx` expone `window.msw = { worker, http, graphql, HttpResponse }`.
+  Los comandos `cy.forzarRespuesta(...)` y `cy.restaurarRespuestas()`
+  (`cypress/support/e2e.js`) llaman a `worker.use` / `worker.resetHandlers`.
+  Un visitante normal nunca tiene `window.Cypress`, por lo que no ve ni puede
+  usar nada de esto.
 
 ### Cypress (`cypress.config.js`)
 
@@ -106,7 +115,7 @@ responda y ejecutar `cypress run`.
 | Archivo | Qué verifica |
 | --- | --- |
 | `servicios/http.test.js` | éxito, 204, 404/409/500/otros códigos, error de red → mensaje de conexión, `AbortError` propagado |
-| `servicios/entrenamientos.test.js` | listado REST y errores simulados 404/500 |
+| `servicios/entrenamientos.test.js` | listado REST y errores 404/500 forzados con `server.use` |
 | `servicios/plan.test.js` | ciclo agregar → completar → quitar, 409 duplicado, 404 inexistente |
 | `config.test.js` | URLs y endpoint GraphQL en raíz y bajo subruta (`vi.stubEnv` + `vi.resetModules`) |
 | `graphql/graphql.test.js` | cliente Apollo real contra MSW: detalle, `null`, error GraphQL; estructura de la operación |
@@ -114,8 +123,8 @@ responda y ejecutar `cypress run`.
 | `hooks/useEntrenamientos.test.jsx` | carga inicial, error, recarga fallida que conserva datos, abort al desmontar (`renderHook`) |
 | `hooks/usePlan.test.jsx` | agregar/completar/quitar, error de acción, error de carga y recarga, abort |
 | `componentes/componentes.test.jsx` | tarjeta, filtro (`selectOptions`), tabla de ejercicios, carga, alerta con reintento |
-| `pages/Entrenamientos.test.jsx` | estados, filtro por categoría + URL, error con datos previos, argumentos de cada botón |
-| `pages/DetalleEntrenamiento.test.jsx` | carga → detalle GraphQL, id inexistente, error + Reintentar, error simulado on/off, agregar al plan |
+| `pages/Entrenamientos.test.jsx` | estados, filtro por categoría + URL, error con datos previos, botón Actualizar, ausencia de controles de simulación y textos técnicos |
+| `pages/DetalleEntrenamiento.test.jsx` | carga → detalle GraphQL, id inexistente, error GraphQL + Reintentar, falla de red, agregar al plan |
 | `pages/MiPlan.test.jsx` | resumen y barra de progreso, checkbox y quitar, controles deshabilitados, vacío, error |
 | `pages/paginas.test.jsx` | Inicio y página 404 |
 | `App.test.jsx` | flujos completos: Inicio → listado, filtro, errores REST y recuperación, error de red, **listado → detalle → agregar → Mi plan → completar → quitar**, menú, 404 |
@@ -123,10 +132,10 @@ responda y ejecutar `cypress run`.
 ### Cobertura obtenida (`npm run test:coverage`)
 
 ```
-Statements   : 100% ( 149/149 )
-Branches     : 98.85% ( 86/87 )
-Functions    : 100% ( 74/74 )
-Lines        : 100% ( 140/140 )
+Statements   : 100% ( 143/143 )
+Branches     : 98.73% ( 78/79 )
+Functions    : 100% ( 71/71 )
+Lines        : 100% ( 134/134 )
 ```
 
 El informe HTML queda en `coverage/index.html`.
@@ -138,8 +147,8 @@ El informe HTML queda en `coverage/index.html`.
 | 1 | Navegar y listar (REST) + filtrar | Inicio → "Ver entrenamientos", service worker MSW registrado, 8 tarjetas, filtro "Fuerza" → 2 tarjetas y `?categoria=Fuerza`, volver a "Todas" |
 | 2 | Ver detalle (GraphQL) | clic en "Ver detalle" → carga → calorías, equipamiento y tabla de ejercicios (series, repeticiones, descanso) → volver |
 | 3 | Registrar y seguir el plan | Mi plan vacío → agregar dos entrenamientos desde el detalle → marcar uno completado (resumen 1/2, 50 %) → quitar ambos → estado vacío |
-| 4 | Errores REST | simular 404 → alerta + datos previos → Reintentar; simular 500 → Actualizar → listado recuperado |
-| 5 | Errores GraphQL y rutas | simular error GraphQL → alerta → desactivar → detalle; id 999 → mensaje; ruta inexistente → 404 → volver al inicio |
+| 4 | Errores REST | sin botones de simulación visibles; `cy.forzarRespuesta` 404 → Actualizar → alerta + datos previos; 500 → Reintentar; falla de red → Reintentar; `cy.restaurarRespuestas` → listado recuperado |
+| 5 | Errores GraphQL y rutas | `cy.forzarRespuesta` GraphQL con `errors` → abrir detalle → alerta → restaurar → Reintentar → detalle; id 999 → mensaje; ruta inexistente → 404 → volver al inicio |
 
 Ejecución: `npm run e2e` (o `npm run dev` + `npm run cy:open` para el modo
 interactivo).

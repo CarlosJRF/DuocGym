@@ -17,8 +17,9 @@ Actividad sumativa Semana 8 · Desarrollo Frontend II (PFY2202) · forma B.
   ejercicios con series, repeticiones y descanso.
 - **Mi plan (REST)**: agregar entrenamientos desde el detalle, marcarlos como
   completados, quitarlos y ver el resumen de progreso (completados, minutos, %).
-- Estados de carga, error, vacío y reintento; botones para simular errores
-  REST 404/500 y errores GraphQL; página 404.
+- Estados de carga, error, vacío y reintento; página 404.
+- La interfaz no muestra controles de prueba: los escenarios de error se
+  fuerzan desde las pruebas (ver [docs/PRUEBAS.md](docs/PRUEBAS.md)).
 
 ## Stack
 

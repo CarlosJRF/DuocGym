@@ -5,7 +5,7 @@ import { obtenerEntrenamientos } from "../servicios/entrenamientos";
  * Estado del listado de entrenamientos (REST).
  *
  * Carga el listado al montar (cancelando la petición si el componente se
- * desmonta) y expone `cargar(tipoError)` para actualizar o simular errores.
+ * desmonta) y expone `cargar()` para volver a consultarlo.
  * Si una recarga falla, se conservan los últimos datos cargados.
  */
 export function useEntrenamientos() {
@@ -13,11 +13,11 @@ export function useEntrenamientos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  const cargar = useCallback((tipoError = "") => {
+  const cargar = useCallback(() => {
     setCargando(true);
     setError("");
 
-    return obtenerEntrenamientos(tipoError)
+    return obtenerEntrenamientos()
       .then((datos) => setEntrenamientos(datos))
       .catch((err) => setError(err.message))
       .finally(() => setCargando(false));
@@ -26,7 +26,7 @@ export function useEntrenamientos() {
   useEffect(() => {
     const controlador = new AbortController();
 
-    obtenerEntrenamientos("", controlador.signal)
+    obtenerEntrenamientos(controlador.signal)
       .then((datos) => setEntrenamientos(datos))
       .catch((err) => {
         if (err.name !== "AbortError") {

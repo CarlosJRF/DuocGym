@@ -15,6 +15,14 @@ async function iniciarAplicacion() {
   if (mocksHabilitados) {
     const { worker } = await import("./mocks/browser");
 
+    // Solo dentro de Cypress se expone MSW para que las pruebas E2E puedan
+    // forzar errores en tiempo de ejecución (worker.use). Un visitante normal
+    // nunca tiene `window.Cypress`, así que no ve ni accede a esto.
+    if (window.Cypress) {
+      const { graphql, http, HttpResponse } = await import("msw");
+      window.msw = { worker, graphql, http, HttpResponse };
+    }
+
     await worker.start({
       onUnhandledRequest: "bypass",
       serviceWorker: {

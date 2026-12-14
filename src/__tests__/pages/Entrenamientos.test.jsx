@@ -32,13 +32,7 @@ describe("Entrenamientos", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Cargando entrenamientos..."
     );
-    for (const nombre of [
-      "Actualizar entrenamientos",
-      "Simular error 404",
-      "Simular error 500",
-    ]) {
-      expect(screen.getByRole("button", { name: nombre })).toBeDisabled();
-    }
+    expect(screen.getByRole("button", { name: "Actualizar" })).toBeDisabled();
   });
 
   it("muestra el estado vacío", () => {
@@ -117,18 +111,19 @@ describe("Entrenamientos", () => {
     expect(cargarEntrenamientos).toHaveBeenCalledWith();
   });
 
-  it("invoca cargarEntrenamientos con el argumento de cada botón", async () => {
+  it("vuelve a consultar el listado al pulsar Actualizar", async () => {
     const usuario = userEvent.setup();
     const { cargarEntrenamientos } = renderizarPagina();
 
-    await usuario.click(
-      screen.getByRole("button", { name: "Actualizar entrenamientos" })
-    );
-    await usuario.click(screen.getByRole("button", { name: "Simular error 404" }));
-    await usuario.click(screen.getByRole("button", { name: "Simular error 500" }));
+    await usuario.click(screen.getByRole("button", { name: "Actualizar" }));
 
-    expect(cargarEntrenamientos).toHaveBeenNthCalledWith(1);
-    expect(cargarEntrenamientos).toHaveBeenNthCalledWith(2, "404");
-    expect(cargarEntrenamientos).toHaveBeenNthCalledWith(3, "500");
+    expect(cargarEntrenamientos).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it("no muestra controles de simulación ni textos técnicos", () => {
+    renderizarPagina({ entrenamientos: entrenamientosDePrueba });
+
+    expect(screen.queryByRole("button", { name: /simular/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/REST|GraphQL|MSW/)).not.toBeInTheDocument();
   });
 });

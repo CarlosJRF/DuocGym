@@ -103,47 +103,83 @@ describe("DuocGym - seguimiento de entrenamientos", () => {
     cy.contains("Aún no tienes entrenamientos en tu plan.").should("be.visible");
   });
 
-  it("4. maneja los errores REST 404 y 500 y recupera el listado", () => {
+  it("4. muestra los errores del servidor (404, 500 y red) y se recupera al reintentar", () => {
     cy.visit("/entrenamientos");
-    cy.contains("Cargando entrenamientos...").should("not.exist");
-
-    cy.contains("button", "Simular error 404").click();
-    cy.contains('[role="alert"]', "Recurso no encontrado").should("be.visible");
-    cy.contains("Mientras tanto, puedes revisar los últimos entrenamientos cargados.")
-      .should("be.visible");
-    cy.contains("button", "Reintentar").click();
-    cy.get('[role="alert"]').should("not.exist");
     cy.get("article.tarjeta").should("have.length", 8);
 
-    cy.contains("button", "Simular error 500").click();
+    // La interfaz no expone controles de simulación al visitante.
+    cy.contains("button", /simular/i).should("not.exist");
+
+    // 404 al actualizar: alerta y se conservan los datos ya cargados.
+    cy.forzarRespuesta(({ http, HttpResponse }) =>
+      http.get("*/api/entrenamientos", () =>
+        HttpResponse.json({}, { status: 404 })
+      )
+    );
+    cy.contains("button", "Actualizar").click();
+    cy.contains('[role="alert"]', "Recurso no encontrado").should("be.visible");
+    cy.contains(
+      "Mientras tanto, puedes revisar los últimos entrenamientos cargados."
+    ).should("be.visible");
+    cy.get("article.tarjeta").should("have.length", 8);
+
+    // 500 al reintentar.
+    cy.forzarRespuesta(({ http, HttpResponse }) =>
+      http.get("*/api/entrenamientos", () =>
+        HttpResponse.json({}, { status: 500 })
+      )
+    );
+    cy.contains("button", "Reintentar").click();
     cy.contains('[role="alert"]', "Error interno del servidor").should(
       "be.visible"
     );
-    cy.contains("button", "Actualizar entrenamientos").click();
+
+    // Falla de red.
+    cy.forzarRespuesta(({ http, HttpResponse }) =>
+      http.get("*/api/entrenamientos", () => HttpResponse.error())
+    );
+    cy.contains("button", "Reintentar").click();
+    cy.contains('[role="alert"]', "error de conexión").should("be.visible");
+
+    // El servidor se recupera.
+    cy.restaurarRespuestas();
+    cy.contains("button", "Reintentar").click();
     cy.get('[role="alert"]').should("not.exist");
     cy.contains("h2", "Carrera continua").should("be.visible");
   });
 
-  it("5. maneja el error GraphQL, un id inexistente y la página 404", () => {
-    cy.visit("/entrenamientos/1");
-    cy.contains("h2", "Carrera continua").should("be.visible");
+  it("5. maneja un error GraphQL en el detalle, un id inexistente y la página 404", () => {
+    cy.visit("/entrenamientos");
+    cy.get("article.tarjeta").should("have.length", 8);
 
-    cy.contains("button", "Simular error GraphQL").click();
-    cy.location("search").should("eq", "?error=graphql");
+    // El servicio GraphQL falla al abrir el detalle.
+    cy.forzarRespuesta(({ graphql, HttpResponse }) =>
+      graphql.query("ObtenerEntrenamiento", () =>
+        HttpResponse.json({
+          errors: [{ message: "No fue posible obtener el detalle del entrenamiento." }],
+        })
+      )
+    );
+    cy.contains("article.tarjeta", "Carrera continua").find("a").click();
     cy.contains(
       '[role="alert"]',
       "No fue posible obtener el detalle del entrenamiento."
     ).should("be.visible");
 
-    cy.contains("button", "Desactivar error simulado").click();
+    // Se recupera al reintentar.
+    cy.restaurarRespuestas();
+    cy.contains("button", "Reintentar").click();
     cy.get('[role="alert"]').should("not.exist");
     cy.contains("h2", "Carrera continua").should("be.visible");
+    cy.contains("Volver a entrenamientos").should("be.visible");
 
+    // Identificador inexistente.
     cy.visit("/entrenamientos/999");
     cy.contains('[role="alert"]', "identificador 999").should("be.visible");
     cy.contains("a", "Ver todos los entrenamientos").click();
     cy.location("pathname").should("eq", "/entrenamientos");
 
+    // Ruta inexistente.
     cy.visit("/ruta-inexistente");
     cy.contains("h1", "Página no encontrada").should("be.visible");
     cy.contains("a", "Volver al inicio").click();

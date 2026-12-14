@@ -44,12 +44,18 @@ describe("App", () => {
     expect(titulos).toEqual(["HIIT express", "Circuito Tabata"]);
   });
 
-  it("muestra errores 404 y 500, conserva los datos y se recupera", async () => {
+  it("muestra errores 404 y 500 al actualizar, conserva los datos y se recupera", async () => {
     const usuario = userEvent.setup();
     renderizarApp("/entrenamientos");
     await screen.findByRole("heading", { name: "Carrera continua" });
 
-    await usuario.click(screen.getByRole("button", { name: "Simular error 404" }));
+    // El servidor responde 404 solo en la siguiente petición.
+    server.use(
+      http.get("*/api/entrenamientos", () => HttpResponse.json({}, { status: 404 }), {
+        once: true,
+      })
+    );
+    await usuario.click(screen.getByRole("button", { name: "Actualizar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Recurso no encontrado"
     );
@@ -57,7 +63,12 @@ describe("App", () => {
       screen.getByRole("heading", { name: "Carrera continua" })
     ).toBeInTheDocument();
 
-    await usuario.click(screen.getByRole("button", { name: "Simular error 500" }));
+    server.use(
+      http.get("*/api/entrenamientos", () => HttpResponse.json({}, { status: 500 }), {
+        once: true,
+      })
+    );
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Error interno del servidor"
     );

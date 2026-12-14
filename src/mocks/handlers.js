@@ -2,14 +2,18 @@
  * Handlers de MSW: simulan TODAS las integraciones con el backend.
  *
  * REST
- *   GET    /api/entrenamientos[?error=404|500]  → listado de entrenamientos
+ *   GET    /api/entrenamientos                  → listado de entrenamientos
  *   GET    /api/plan                            → entrenamientos registrados
  *   POST   /api/plan      { entrenamientoId }   → registrar (409 si ya existe)
  *   PATCH  /api/plan/:id  { completado }        → marcar completado / pendiente
  *   DELETE /api/plan/:id                        → quitar del plan
  *
  * GraphQL
- *   query ObtenerEntrenamiento($id, $simularError) → detalle con ejercicios
+ *   query ObtenerEntrenamiento($id) → detalle con ejercicios
+ *
+ * Los escenarios de error (404, 500, fallas de red, errores GraphQL) no se
+ * simulan aquí: las pruebas los fuerzan con `server.use(...)` (Vitest) o con
+ * `worker.use(...)` (Cypress) para no ensuciar la interfaz.
  *
  * Los mismos handlers se usan en el navegador (browser.js) y en las pruebas
  * unitarias (server.js). En pruebas no se agrega demora para que sean rápidas.
@@ -26,22 +30,8 @@ const noEncontrado = (mensaje) =>
   HttpResponse.json({ mensaje }, { status: 404 });
 
 export const handlers = [
-  http.get("*/api/entrenamientos", async ({ request }) => {
+  http.get("*/api/entrenamientos", async () => {
     await esperar(600);
-
-    const error = new URL(request.url).searchParams.get("error");
-
-    if (error === "404") {
-      return noEncontrado("El recurso de entrenamientos no fue encontrado");
-    }
-
-    if (error === "500") {
-      return HttpResponse.json(
-        { mensaje: "Error interno del servidor" },
-        { status: 500 }
-      );
-    }
-
     return HttpResponse.json(entrenamientos);
   }),
 
@@ -110,17 +100,6 @@ export const handlers = [
 
   apiGraphql.query("ObtenerEntrenamiento", async ({ variables }) => {
     await esperar(500);
-
-    if (variables?.simularError) {
-      return HttpResponse.json({
-        errors: [
-          {
-            message: "No fue posible obtener el detalle del entrenamiento.",
-            extensions: { code: "ERROR_SIMULADO" },
-          },
-        ],
-      });
-    }
 
     const resumen = entrenamientos.find(
       (item) => String(item.id) === String(variables?.id)

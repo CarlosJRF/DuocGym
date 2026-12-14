@@ -30,31 +30,18 @@ export default function Entrenamientos({
     <section>
       <h1>Entrenamientos</h1>
 
-      <p>Los entrenamientos se consultan mediante el servicio REST.</p>
-
-      <div className="acciones">
+      <div className="encabezado-seccion">
+        <p>
+          Elige una rutina según tu objetivo y revisa sus ejercicios antes de
+          sumarla a tu plan.
+        </p>
         <button
           type="button"
+          className="secundario"
           onClick={() => cargarEntrenamientos()}
           disabled={cargando}
         >
-          Actualizar entrenamientos
-        </button>
-        <button
-          type="button"
-          className="secundario"
-          onClick={() => cargarEntrenamientos("404")}
-          disabled={cargando}
-        >
-          Simular error 404
-        </button>
-        <button
-          type="button"
-          className="secundario"
-          onClick={() => cargarEntrenamientos("500")}
-          disabled={cargando}
-        >
-          Simular error 500
+          Actualizar
         </button>
       </div>
 

@@ -85,6 +85,20 @@ main {
   background: var(--color-primario-oscuro);
 }
 
+.encabezado-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.volver {
+  display: inline-block;
+  margin-top: 1.5rem;
+  text-decoration: none;
+}
+
 /* Acciones, estados y mensajes */
 .acciones {
   display: flex;

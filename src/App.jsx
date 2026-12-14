@@ -78,7 +78,7 @@ export default function App() {
       </main>
 
       <footer className="pie">
-        <small>DuocGym · Datos simulados con MSW (REST + GraphQL)</small>
+        <small>© {new Date().getFullYear()} DuocGym · Entrena con constancia</small>
       </footer>
     </div>
   );

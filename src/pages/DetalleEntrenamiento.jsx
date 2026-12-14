@@ -1,5 +1,5 @@
 import { useQuery } from "@apollo/client/react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 import EstadoCarga from "../componentes/EstadoCarga";
 import ListaEjercicios from "../componentes/ListaEjercicios";
 import MensajeError from "../componentes/MensajeError";
@@ -7,8 +7,7 @@ import { OBTENER_ENTRENAMIENTO } from "../graphql/operaciones";
 
 /**
  * Detalle de un entrenamiento obtenido por GraphQL.
- * Permite agregarlo a "Mi plan" (REST) y simular un error GraphQL con
- * `?error=graphql`.
+ * Permite agregarlo a "Mi plan" (REST).
  */
 export default function DetalleEntrenamiento({
   plan,
@@ -17,11 +16,8 @@ export default function DetalleEntrenamiento({
   agregarAlPlan,
 }) {
   const { id } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const simularError = searchParams.get("error") === "graphql";
-
   const { data, loading, error, refetch } = useQuery(OBTENER_ENTRENAMIENTO, {
-    variables: { id, simularError },
+    variables: { id },
   });
 
   const entrenamiento = data?.entrenamiento;
@@ -31,41 +27,18 @@ export default function DetalleEntrenamiento({
 
   return (
     <section>
+      <Link className="volver" to="/entrenamientos">
+        <span aria-hidden="true">←</span> Volver a entrenamientos
+      </Link>
+
       <h1>Detalle del entrenamiento</h1>
-
-      <p>
-        El listado se obtuvo mediante REST. Este detalle se consulta mediante
-        GraphQL.
-      </p>
-
-      <div className="acciones">
-        <Link to="/entrenamientos">Volver a entrenamientos</Link>
-
-        {simularError ? (
-          <button
-            type="button"
-            className="secundario"
-            onClick={() => setSearchParams({})}
-          >
-            Desactivar error simulado
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="secundario"
-            onClick={() => setSearchParams({ error: "graphql" })}
-          >
-            Simular error GraphQL
-          </button>
-        )}
-      </div>
 
       {loading && <EstadoCarga mensaje="Cargando detalle del entrenamiento..." />}
 
       {error && (
         <MensajeError
           mensaje={error.message}
-          onReintentar={simularError ? undefined : refetch}
+          onReintentar={() => refetch()}
           deshabilitado={loading}
         />
       )}

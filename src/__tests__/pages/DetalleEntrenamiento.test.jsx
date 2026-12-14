@@ -1,7 +1,7 @@
 /**
  * Página DetalleEntrenamiento: consulta GraphQL real (Apollo + MSW),
- * estados de carga/error/no encontrado, error simulado por query string,
- * reintento y botón "Agregar a mi plan".
+ * estados de carga/error/no encontrado, reintento y botón
+ * "Agregar a mi plan". Los errores se fuerzan con `server.use`.
  */
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -29,7 +29,6 @@ function renderizarDetalle(ruta = "/entrenamientos/3", props = {}) {
       initialEntries: [ruta],
       ruta: "/entrenamientos/:id",
       conApollo: true,
-      mostrarUbicacion: true,
     }
   );
 
@@ -119,35 +118,18 @@ describe("DetalleEntrenamiento", () => {
     expect(llamadas).toBe(2);
   });
 
-  it("activa el error simulado desde el detalle y lo desactiva", async () => {
-    const usuario = userEvent.setup();
+  it("muestra un error de conexión si el servicio GraphQL no responde", async () => {
+    server.use(
+      apiGraphql.query("ObtenerEntrenamiento", () => HttpResponse.error())
+    );
+
     renderizarDetalle();
-    await screen.findByRole("heading", { name: "HIIT express" });
 
-    await usuario.click(
-      screen.getByRole("button", { name: "Simular error GraphQL" })
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No fue posible obtener el detalle del entrenamiento."
-    );
-    expect(screen.getByTestId("ubicacion")).toHaveTextContent(
-      "/entrenamientos/3?error=graphql"
-    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeEnabled();
     expect(
-      screen.queryByRole("button", { name: "Reintentar" })
+      screen.queryByRole("button", { name: "Agregar a mi plan" })
     ).not.toBeInTheDocument();
-
-    await usuario.click(
-      screen.getByRole("button", { name: "Desactivar error simulado" })
-    );
-
-    expect(
-      await screen.findByRole("heading", { name: "HIIT express" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Simular error GraphQL" })
-    ).toBeInTheDocument();
   });
 
   it("agrega el entrenamiento al plan con su id", async () => {

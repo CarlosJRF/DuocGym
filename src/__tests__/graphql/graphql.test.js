@@ -2,7 +2,10 @@
  * Cliente Apollo real contra el handler GraphQL de MSW y estructura de la
  * operación ObtenerEntrenamiento.
  */
+import { graphql, HttpResponse } from "msw";
 import { apolloClient, crearClienteApollo } from "../../graphql/client";
+import { GRAPHQL_ENDPOINT } from "../../graphql/endpoint";
+import { server } from "../../mocks/server";
 import { OBTENER_ENTRENAMIENTO } from "../../graphql/operaciones";
 
 describe("graphql/client", () => {
@@ -39,13 +42,21 @@ describe("graphql/client", () => {
     expect(data.entrenamiento).toBeNull();
   });
 
-  it("rechaza la consulta cuando se simula un error GraphQL", async () => {
+  it("rechaza la consulta cuando el servidor responde con errores GraphQL", async () => {
+    server.use(
+      graphql.link(GRAPHQL_ENDPOINT).query("ObtenerEntrenamiento", () =>
+        HttpResponse.json({
+          errors: [{ message: "No fue posible obtener el detalle." }],
+        })
+      )
+    );
+
     await expect(
       crearClienteApollo().query({
         query: OBTENER_ENTRENAMIENTO,
-        variables: { id: "1", simularError: true },
+        variables: { id: "1" },
       })
-    ).rejects.toThrow("No fue posible obtener el detalle del entrenamiento.");
+    ).rejects.toThrow("No fue posible obtener el detalle.");
   });
 });
 
@@ -56,7 +67,7 @@ describe("graphql/operaciones", () => {
     expect(definicion.name.value).toBe("ObtenerEntrenamiento");
     expect(
       definicion.variableDefinitions.map((v) => v.variable.name.value)
-    ).toEqual(["id", "simularError"]);
+    ).toEqual(["id"]);
 
     const campos = definicion.selectionSet.selections[0].selectionSet.selections.map(
       (seleccion) => seleccion.name.value
