@@ -46,6 +46,21 @@ describe("usePlan", () => {
     expect(result.current.procesando).toBe(false);
   });
 
+  it("al completar un registro conserva intactos los demás", async () => {
+    const { result } = await renderizarPlan();
+    await act(() => result.current.agregar(1));
+    await act(() => result.current.agregar(2));
+
+    const [primero, segundo] = result.current.plan;
+    await act(() => result.current.alternarCompletado(segundo));
+
+    expect(result.current.plan[0]).toBe(primero);
+    expect(result.current.plan[1]).toMatchObject({
+      titulo: "Fuerza tren superior",
+      completado: true,
+    });
+  });
+
   it("devuelve false y guarda el mensaje si una acción falla", async () => {
     const { result } = await renderizarPlan();
     await act(() => result.current.agregar(1));

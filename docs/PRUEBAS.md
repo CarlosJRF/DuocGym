@@ -4,8 +4,8 @@
 
 | Tipo | Herramienta | Resultado |
 | --- | --- | --- |
-| Unitarias / integración | Vitest + React Testing Library + MSW | **75 pruebas en 14 archivos, todas pasan** |
-| Cobertura | @vitest/coverage-v8 | **Stmts 100 % · Funcs 100 % · Lines 100 %** · Branch 98,73 % |
+| Unitarias / integración | Vitest + React Testing Library + MSW | **76 pruebas en 14 archivos, todas pasan** |
+| Cobertura | @vitest/coverage-v8 | **Stmts 100 % · Funcs 100 % · Lines 100 %** · Branch 100 % |
 | E2E | Cypress | **5 pruebas, todas pasan** |
 | Lint | ESLint | 0 errores, 0 advertencias |
 
@@ -121,7 +121,7 @@ responda y ejecutar `cypress run`.
 | `graphql/graphql.test.js` | cliente Apollo real contra MSW: detalle, `null`, error GraphQL; estructura de la operación |
 | `utilidades/resumenPlan.test.js` | cálculo de completados, minutos y porcentaje |
 | `hooks/useEntrenamientos.test.jsx` | carga inicial, error, recarga fallida que conserva datos, abort al desmontar (`renderHook`) |
-| `hooks/usePlan.test.jsx` | agregar/completar/quitar, error de acción, error de carga y recarga, abort |
+| `hooks/usePlan.test.jsx` | agregar/completar/quitar (conservando los demás registros), error de acción, error de carga y recarga, abort |
 | `componentes/componentes.test.jsx` | tarjeta, filtro (`selectOptions`), tabla de ejercicios, carga, alerta con reintento |
 | `pages/Entrenamientos.test.jsx` | estados, filtro por categoría + URL, error con datos previos, botón Actualizar, ausencia de controles de simulación y textos técnicos |
 | `pages/DetalleEntrenamiento.test.jsx` | carga → detalle GraphQL, id inexistente, error GraphQL + Reintentar, falla de red, agregar al plan |
@@ -133,7 +133,7 @@ responda y ejecutar `cypress run`.
 
 ```
 Statements   : 100% ( 143/143 )
-Branches     : 98.73% ( 78/79 )
+Branches     : 100% ( 79/79 )
 Functions    : 100% ( 71/71 )
 Lines        : 100% ( 134/134 )
 ```
