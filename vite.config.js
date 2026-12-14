@@ -19,7 +19,8 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html', 'lcov'],
+      // skipFull: false → la tabla muestra también los archivos al 100 %.
+      reporter: [['text', { skipFull: false }], 'html', 'lcov'],
       include: ['src/**/*.{js,jsx}'],
       exclude: [
         'src/main.jsx',
