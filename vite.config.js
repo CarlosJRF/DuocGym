@@ -7,6 +7,11 @@ export default defineConfig({
   // Permite publicar en la raíz o bajo una subruta (por ejemplo, GitHub Pages).
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
+  build: {
+    // React + Apollo Client + GraphQL suman ~600 kB sin comprimir (~180 kB
+    // gzip). MSW ya se carga en un chunk aparte mediante import dinámico.
+    chunkSizeWarningLimit: 700,
+  },
   test: {
     // jsdom simula el DOM del navegador para React Testing Library.
     environment: 'jsdom',
